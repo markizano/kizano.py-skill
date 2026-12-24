@@ -28,8 +28,17 @@ jira_tool --help
 If the command isn't found, `jira_tool` isn't installed. Install it with `pip install kizano`
 (Python 3.12 or later) only if your instructions allow installs; otherwise report it.
 
-`jira_tool` reads `ATLASSIAN_BASE_URL`, `ATLASSIAN_EMAIL` and `ATLASSIAN_API_KEY`. Never print,
-echo or log their values. If they're missing, every command exits `2` and names the missing ones.
+From version 1.3.0, `jira_tool` reads its credentials from the `atlassian` section of
+`/etc/kizano/config.yml`, then `~/.config/kizano/config.yml` over it. If the `KIZANO_PROJECT`
+environment variable is set, its value replaces `kizano` in both paths. `jira_tool` no longer reads
+`ATLASSIAN_*` environment variables, so don't set them.
+
+- Never open, print, copy or edit `config.yml`. It holds an API token, and `jira_tool` reads it for
+  you.
+- To check the setup, run the `get` command your task needs. If the configuration is missing, every
+  command exits `2` and names the missing keys and the files it checked.
+- Set `KIZANO_PROJECT` only if your instructions give its value. Don't search for another config
+  file.
 
 ## Commands
 
@@ -56,8 +65,12 @@ Run each command on its own. None of them needs a pipe or a redirect.
 
 ## When a command fails
 
-- Exit `2`: missing environment variables or bad arguments. Fix the arguments, or report the
-  missing variables.
+- Exit `2` with `usage:`: the arguments are wrong. Fix them.
+- Exit `2` with `missing configuration: ...`: report the missing keys and the files it names. If
+  stderr also says `Did not load ...`, report that reason too: the file exists, but `jira_tool`
+  can't read or parse it. Don't change the file or its permissions.
+- Exit `2` with `missing environment variables: ...`: the installed `kizano` is older than 1.3.0.
+  Report it.
 - Exit `1` with `HTTP 401` or `HTTP 403`: the credentials or permissions are wrong. Report it;
   don't retry.
 - Exit `1` with `HTTP 404`: the key is wrong or hidden from this account. Check the key.
